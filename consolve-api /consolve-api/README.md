@@ -1,2 +1,0 @@
-Hi!
-Initiating LIMA API.

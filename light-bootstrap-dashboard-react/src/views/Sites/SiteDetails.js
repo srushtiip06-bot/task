@@ -6,6 +6,7 @@ import dayjs from "dayjs";
 import { useSnackbar } from "notistack";
 import { useAuth } from "../../contexts/AuthContext";
 import { fetchUserSites } from "../../service/api";
+import { getAllSites } from "../../service/sites";
 
 const statusColor = (status) => {
   const s = (status || "").toString().toLowerCase();
@@ -37,16 +38,58 @@ export default function SiteDetails() {
 
   useEffect(() => {
     const load = async () => {
-      if (!currentUser?.uid || !siteId) return;
+      if (!siteId) return;
       try {
-        const list = await fetchUserSites(currentUser.uid);
-        const found = (Array.isArray(list) ? list : []).find((s) => s.siteId === siteId);
-        if (!found) enqueueSnackbar("Site not found or not assigned to you", { variant: "warning" });
-        setSite(found || null);
+        // 1) Try backend assigned sites
+        let found = null;
+        try {
+          if (currentUser?.uid) {
+            const list = await fetchUserSites(currentUser.uid);
+            const arr = Array.isArray(list) ? list : [];
+            found = arr.find((s) => (
+              s?.siteId === siteId || s?.id === siteId || s?.name === siteId || s?.SiteName === siteId
+            ));
+          }
+        } catch {}
+
+        // 2) Fallback: Firebase Sites tree
+        if (!found) {
+          try {
+            await new Promise((resolve) => {
+              const unsub = getAllSites((snapshot) => {
+                try {
+                  const data = snapshot.val() || {};
+                  // Match by key or by common fields
+                  if (data[siteId]) {
+                    found = { id: siteId, ...data[siteId] };
+                  } else {
+                    const entry = Object.entries(data).find(([id, val]) => (
+                      id === siteId || val?.SiteName === siteId || val?.name === siteId
+                    ));
+                    if (entry) found = { id: entry[0], ...entry[1] };
+                  }
+                } finally {
+                  try { unsub(); } catch {}
+                  resolve();
+                }
+              });
+            });
+          } catch {}
+        }
+
+        // 3) Last resort: set minimal site so UI renders
+        if (!found) {
+          enqueueSnackbar("Site not found in assignments. Showing empty shell.", { variant: "info" });
+          setSite({ id: siteId, siteName: siteId });
+        } else {
+          setSite(found);
+        }
       } catch (e) {
         enqueueSnackbar("Failed to load site details", { variant: "error" });
+        setSite({ id: siteId, siteName: siteId });
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     load();
   }, [currentUser?.uid, siteId, enqueueSnackbar]);

@@ -30,6 +30,7 @@ import {
   InputLabel
 } from "@mui/material";
 import { ArrowBack, Edit, Save } from "@mui/icons-material";
+import { fetchTaskById, updateTask, fetchAllocations, addAllocation, deleteAllocation, fetchSites, updateAllocation } from "../service/api";
 
 const loadLocalTask = (id) => {
   try {
@@ -78,35 +79,57 @@ export default function TaskDetails() {
     let mounted = true;
     (async () => {
       setLoading(true);
-      // Local-only: read from localStorage
-      const local = loadLocalTask(id);
-      if (mounted) {
-        setTask(local);
-        setNameEdit((local?.name || ""));
+      try {
+        // Try API first
+        const data = await fetchTaskById(id);
+        if (mounted) {
+          setTask(data);
+          setNameEdit((data?.name || ""));
+        }
+      } catch (e) {
+        // Fallback to localStorage
+        const local = loadLocalTask(id);
+        if (mounted) {
+          setTask(local);
+          setNameEdit((local?.name || ""));
+        }
+      } finally {
+        if (mounted) setLoading(false);
       }
-      if (mounted) setLoading(false);
     })();
     return () => { mounted = false; };
   }, [id]);
 
-  // Resolve site name locally (no network)
+  // Resolve site name from Firebase (fallback only shows siteId if not found)
   useEffect(() => {
     let mounted = true;
     (async () => {
       if (!task?.siteId) { setSiteName(""); return; }
-      if (mounted) setSiteName(task.siteName || task.siteId);
+      try {
+        const sites = await fetchSites();
+        const found = (sites || []).find(s => s.id === task.siteId || s.siteId === task.siteId || s.SiteName === task.siteId || s.name === task.siteId);
+        if (mounted) setSiteName(found?.siteName || found?.SiteName || found?.name || found?.id || task.siteId);
+      } catch {
+        if (mounted) setSiteName(task.siteId);
+      }
     })();
     return () => { mounted = false; };
   }, [task?.siteId]);
 
-  // Load allocations from local task once available
+  // Load allocations from API, fall back to task.allocations once task available
   useEffect(() => {
     let mounted = true;
     (async () => {
       if (!task?.id) return;
       setAllocLoading(true);
-      if (mounted) setAllocations(task.allocations || []);
-      if (mounted) setAllocLoading(false);
+      try {
+        const list = await fetchAllocations(task.id);
+        if (mounted) setAllocations(Array.isArray(list) ? list : (task.allocations || []));
+      } catch {
+        if (mounted) setAllocations(task.allocations || []);
+      } finally {
+        if (mounted) setAllocLoading(false);
+      }
     })();
     return () => { mounted = false; };
   }, [task?.id]);
@@ -120,7 +143,10 @@ export default function TaskDetails() {
     const updated = { ...task, name: nameEdit };
     setSaving(true);
     try {
-      // Local-only: update cache
+      try {
+        await updateTask(task.id, { name: nameEdit });
+      } catch {}
+      // Update local cache
       setTask(updated);
       try {
         const raw = localStorage.getItem("tasks:list");
@@ -135,18 +161,16 @@ export default function TaskDetails() {
   };
 
   const handleFreeResources = async () => {
-    // Local-only: clear allocations
-    setAllocations([]);
+    // Best-effort: if API supports bulk delete, integrate here; otherwise clear locally
     try {
-      const raw = localStorage.getItem('tasks:list');
-      const list = raw ? JSON.parse(raw) : [];
-      const idx = list.findIndex((t) => t.id === (task?.id));
-      if (idx >= 0) {
-        const clone = [...list];
-        clone[idx] = { ...clone[idx], allocations: [] };
-        localStorage.setItem('tasks:list', JSON.stringify(clone));
+      // Attempt to delete individually when IDs exist
+      for (const a of allocations) {
+        if (a?.id) {
+          try { await deleteAllocation(a.id); } catch {}
+        }
       }
     } catch {}
+    setAllocations([]);
   };
 
   const handleExtend = async () => {
@@ -155,6 +179,9 @@ export default function TaskDetails() {
     if (!newEndIso) return;
     setSaving(true);
     try {
+      try {
+        await updateTask(task.id, { endAt: newEndIso });
+      } catch {}
       const updated = { ...task, endAt: newEndIso };
       setTask(updated);
       try {
@@ -172,8 +199,14 @@ export default function TaskDetails() {
   const refreshAllocations = async () => {
     if (!task?.id) return;
     setAllocLoading(true);
-    setAllocations(task.allocations || []);
-    setAllocLoading(false);
+    try {
+      const list = await fetchAllocations(task.id);
+      setAllocations(Array.isArray(list) ? list : (task.allocations || []));
+    } catch {
+      setAllocations(task.allocations || []);
+    } finally {
+      setAllocLoading(false);
+    }
   };
 
   const handleAddAllocationSave = async () => {
@@ -202,24 +235,40 @@ export default function TaskDetails() {
     } catch {}
     setAddAllocOpen(false);
     setAllocForm({ type: "Equipment", name: "", quantity: 1, start: "", end: "" });
-    // Local-only: no API
+    // Best-effort API
+    try {
+      await addAllocation({ taskId: task.id, ...newAlloc });
+      await refreshAllocations();
+    } catch {
+      // keep local optimistic state if API fails
+    }
   };
 
-  const handleRemoveAllocation = async (_allocationId, index) => {
-    // Local-only removal
-    setAllocations((prev) => prev.filter((_, i) => i !== index));
+  const handleRemoveAllocation = async (allocationId, index) => {
+    // Optimistic local removal if no id
+    if (!allocationId && typeof index === 'number') {
+      setAllocations((prev) => prev.filter((_, i) => i !== index));
+      try {
+        const raw = localStorage.getItem('tasks:list');
+        const list = raw ? JSON.parse(raw) : [];
+        const idx = list.findIndex((t) => t.id === task.id);
+        if (idx >= 0) {
+          const clone = [...list];
+          const t = { ...clone[idx] };
+          t.allocations = (t.allocations || []).filter((_, i) => i !== index);
+          clone[idx] = t;
+          localStorage.setItem('tasks:list', JSON.stringify(clone));
+        }
+      } catch {}
+      return;
+    }
+    setSaving(true);
     try {
-      const raw = localStorage.getItem('tasks:list');
-      const list = raw ? JSON.parse(raw) : [];
-      const idx = list.findIndex((t) => t.id === task.id);
-      if (idx >= 0) {
-        const clone = [...list];
-        const t = { ...clone[idx] };
-        t.allocations = (t.allocations || []).filter((_, i) => i !== index);
-        clone[idx] = t;
-        localStorage.setItem('tasks:list', JSON.stringify(clone));
-      }
-    } catch {}
+      try { if (allocationId) await deleteAllocation(allocationId); } catch {}
+      await refreshAllocations();
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleExtendAllocationSave = () => {
@@ -231,19 +280,11 @@ export default function TaskDetails() {
     };
     (async () => {
       try {
+        const idToUpdate = updated[extendAllocIdx]?.id;
+        if (idToUpdate) {
+          try { await updateAllocation(idToUpdate, { end: updated[extendAllocIdx].end }); } catch {}
+        }
         setAllocations(updated);
-        try {
-          const raw = localStorage.getItem('tasks:list');
-          const list = raw ? JSON.parse(raw) : [];
-          const idx = list.findIndex((t) => t.id === (task?.id));
-          if (idx >= 0) {
-            const clone = [...list];
-            const t = { ...clone[idx] };
-            t.allocations = updated;
-            clone[idx] = t;
-            localStorage.setItem('tasks:list', JSON.stringify(clone));
-          }
-        } catch {}
       } finally {
         setExtendAllocOpen(false);
         setExtendAllocIdx(-1);

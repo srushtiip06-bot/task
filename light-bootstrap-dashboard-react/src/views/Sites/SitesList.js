@@ -3,7 +3,8 @@ import { Box, Grid, Card, CardContent, Typography, Chip, Button, Stack, TextFiel
 import { useSnackbar } from "notistack";
 import { useHistory } from "react-router-dom/cjs/react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { fetchUserSites } from "../../service/api";
+import { fetchUserSites, fetchSites } from "../../service/api";
+import { getManagerSites } from "../../service/managers";
 
 const statusColor = (status) => {
   const s = (status || "").toString().toLowerCase();
@@ -20,7 +21,10 @@ export default function SitesList() {
 
   const [sites, setSites] = useState([]);
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  // Default to ongoing/active sites
+  const [statusFilter, setStatusFilter] = useState("active");
+  const [assignedSiteIds, setAssignedSiteIds] = useState([]);
+  const [fbSitesMap, setFbSitesMap] = useState(new Map());
 
   // Theme detection for subtle background tweaks
   const [isDarkTheme, setIsDarkTheme] = useState(() => {
@@ -34,19 +38,63 @@ export default function SitesList() {
     return () => observer.disconnect();
   }, []);
 
-  // Load sites from backend API filtered by current user
+  // Load sites from backend API filtered by current user, with Firebase fallback
   useEffect(() => {
     const load = async () => {
       if (!currentUser?.uid) return;
       try {
         const data = await fetchUserSites(currentUser.uid);
-        setSites(Array.isArray(data) ? data : []);
+        if (Array.isArray(data) && data.length > 0) {
+          setSites(data);
+          // also set assigned ids from backend result so we can filter immediately
+          const ids = Array.from(new Set(data.map((s) => s.siteId || s.id).filter(Boolean)));
+          if (ids.length) setAssignedSiteIds(ids);
+          // continue to also load Firebase for enrichment below
+        }
+      } catch (e) {
+        // continue to Firebase fallback
+      }
+      try {
+        const fb = await fetchSites();
+        setSites(Array.isArray(fb) ? fb : []);
       } catch (e) {
         enqueueSnackbar("Failed to load sites", { variant: "error" });
+        setSites([]);
       }
     };
     load();
   }, [currentUser?.uid, enqueueSnackbar]);
+
+  // Load Firebase sites once to enrich titles/status when backend list lacks them
+  useEffect(() => {
+    const loadFb = async () => {
+      try {
+        const fb = await fetchSites();
+        const map = new Map();
+        (Array.isArray(fb) ? fb : []).forEach((s) => {
+          const id = s.id || s.siteId;
+          if (id) map.set(id, s);
+        });
+        setFbSitesMap(map);
+      } catch {}
+    };
+    loadFb();
+  }, []);
+
+  // Subscribe to assigned sites for the current manager/user (Firebase)
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+    let unsubscribe;
+    try {
+      unsubscribe = getManagerSites(currentUser.uid, (snapshot) => {
+        const data = snapshot.val() || {};
+        const sitesObj = data.Sites || data.sites || {};
+        const ids = Object.keys(sitesObj).filter((k) => !!sitesObj[k]);
+        setAssignedSiteIds(ids);
+      });
+    } catch {}
+    return () => { try { if (typeof unsubscribe === 'function') unsubscribe(); } catch {} };
+  }, [currentUser?.uid]);
 
   const goToTasks = (siteId, autoOpen=false) => {
     const extra = autoOpen ? `&openCreate=true` : "";
@@ -57,10 +105,26 @@ export default function SitesList() {
     history.push(`/admin/sites/${encodeURIComponent(siteId)}`);
   };
 
-  const siteTitle = (s) => s.siteName || s.SiteName || s.name || s.siteId;
+  const siteTitle = (s) => s.siteName || s.SiteName || s.name || s.siteId || s.id;
   const siteAddress = (s) => s.address || s.Address || s.SiteAddress || s.location || "";
   const siteStatus = (s) => s.status || s.Status || s.siteStatus || "";
   const inventorySummary = (s) => s.inventorySummary || s.InventorySummary || null;
+
+  // Build filtered list: only user's assigned sites when we have that info
+  const visibleSites = useMemo(() => {
+    const byAssignment = assignedSiteIds && assignedSiteIds.length
+      ? (sites || []).filter((s) => {
+          const id = s.siteId || s.id;
+          return id && assignedSiteIds.includes(id);
+        })
+      : (sites || []);
+    // Enrich from Firebase map so card titles/status show up
+    return byAssignment.map((s) => {
+      const id = s.siteId || s.id;
+      const fb = id ? fbSitesMap.get(id) : undefined;
+      return fb ? { ...fb, ...s } : s;
+    });
+  }, [sites, assignedSiteIds, fbSitesMap]);
 
   return (
     <Box sx={{ p: 2 }}>
@@ -90,17 +154,17 @@ export default function SitesList() {
       </Stack>
 
       <Grid container spacing={2}>
-        {sites
+        {visibleSites
           .filter((s) => {
             const name = (siteTitle(s) + " " + (siteAddress(s) || "") + " " + (s.siteId || "")).toLowerCase();
             const q = query.trim().toLowerCase();
             const matchesQuery = !q || name.includes(q);
             const st = (siteStatus(s) || "").toLowerCase();
-            const matchesStatus = !statusFilter || st === statusFilter;
+            const matchesStatus = !statusFilter || st === statusFilter || (!st && statusFilter === 'active');
             return matchesQuery && matchesStatus;
           })
           .map((s) => (
-          <Grid item xs={12} sm={6} md={4} lg={3} key={s.siteId}>
+          <Grid item xs={12} sm={6} md={4} lg={3} key={s.siteId || s.id}>
             <Card elevation={0} sx={{
               width: '100%',
               maxWidth: 320,
@@ -155,7 +219,7 @@ export default function SitesList() {
                   {/* Intentionally hide address/inventory lines to match simple card UI */}
 
                   <Box sx={{ mt: 2 }}>
-                    <Button variant="contained" fullWidth onClick={() => goToDetails(s.siteId)}>
+                    <Button variant="contained" fullWidth onClick={() => goToDetails(s.siteId || s.id)}>
                       View Details
                     </Button>
                   </Box>
@@ -164,7 +228,7 @@ export default function SitesList() {
           </Grid>
         ))}
 
-        {sites.length === 0 && (
+        {visibleSites.length === 0 && (
           <Grid item xs={12}>
             <Box sx={{ p: 3, textAlign: 'center', color: isDarkTheme ? '#aaa' : 'text.secondary' }}>
               <Typography variant="body1">No sites found.</Typography>
