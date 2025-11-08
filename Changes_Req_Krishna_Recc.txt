@@ -1,0 +1,14 @@
+- useform and control -> to use instead of using multiple useStates incase of a form
+- Code efficiently using routes? 
+
+- Table? - agGrid
+
+- IMP: Including db schema improvements. [for any app development]
+
+- Service layer as a middleware -> Use this layer to conn with db. 
+
+- Convert the F-end to MaterialUI
+
+no HTML?
+
+

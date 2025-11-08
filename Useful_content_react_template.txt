@@ -1,0 +1,5 @@
+Useful content in the react template:
+
+1. The Notifications drop-down ion the navbar -> in the 'AdminNavbar.js'. 
+
+2. Search in the 'AdminNavbar.js'
