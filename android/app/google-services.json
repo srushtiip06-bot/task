@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "910286662478",
+    "firebase_url": "https://civil-inventory-mgmt-default-rtdb.firebaseio.com",
+    "project_id": "civil-inventory-mgmt",
+    "storage_bucket": "civil-inventory-mgmt.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:910286662478:android:444f02d8d5d5f4805fcc1f",
+        "android_client_info": {
+          "package_name": "com.example.console"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDpVSnqt-8tKv6Z6Ds9o8YnMGs9MTNEmLU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,27 @@
+Corrections in the "Consolv" application: 
+
+Labour Management: 
+
+1. In the date selections, the date should be chosen when the user presses the day, and not when they press the ok button. Make these changes everywhere in date selections. 
+
+2. After entering the 
+
+
+UI/Layout changes:
+
+1. Remove the sidebar and create a bottom bar like the following application: https://adhocsoftwares.com/business-i-erp-software/
+
+2. Carefully look at the grids in the above application. Add some space between grids, divide the grid into two columns or two rows to fill in useful information neatly and utilize the spaces. Remove the buttons and activate the click on the whole grid in the following cases:
+   i. VIEW SITE in Labour Management, Inventory Management. 
+  ii. Labour Attendance page (by clicking the grid in i above). Remove the "checkout" icon button and activate the click anywhere on the grid. 
+ iii. "VIEW DETAILS" button after pressing the button in i. 
+  iv. VIEW Rentals button in Equipment Rental.
+   
+
+3. Fix all overflows. In the bottom bar (replicating Sidebar) just keep Labor, Inventory, etc. badha ma no need to write management. 
+
+4. Fonts need to be better. Fonts of headings such as on labor/inventory page need to be better and bolder
+
+5. Icons need to be consistent. (Dashboard and sidebar)
+
+6. App favicon is too small. The 'consolv' text and logo are too zoomed out. Just keep the short logo (round part) as a favicon.

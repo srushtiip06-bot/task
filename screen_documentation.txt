@@ -1,0 +1,284 @@
+# Consolve Application - Screen Documentation
+
+## 1. Add Inventory Screen (`add_inventory_screen.dart`)
+**Description:**
+Used to add or edit inventory items with detailed data entry and validation.
+
+**Features:**
+- Item details (name, category, description)
+- Quantity and price inputs
+- Upload item image
+- Category dropdown
+- Validation and submit button
+- Cancel/Discard options
+
+## 2. Attendance List Editable Screen (`attendence_list_editable_screen.dart`)
+**Description:**
+Used by managers to modify attendance data.
+
+**Features:**
+- Editable attendance table
+- Shift management
+- Bulk update options
+- Leave status and corrections
+- Export attendance data
+
+## 3. Attendance List Screen (`attendence_list_screen.dart`)
+**Description:**
+Displays daily attendance list for all workers.
+
+**Features:**
+- Search by name or ID
+- Filter by date/site
+- Check-in & Check-out timestamps
+- Attendance summary and report export
+
+## 4. Chatbot Screen (`chatbot_screen.dart`)
+**Description:**
+Provides automated assistance and FAQs.
+
+**Features:**
+- Chat interface with AI bot
+- Quick reply suggestions
+- Context-aware help
+- Integration with support system
+
+## 5. Dashboard Screen (`dashboard_screen.dart`)
+**Description:**
+Main entry point for users showing app summary.
+
+**Features:**
+- Greeting and date display
+- Tiles: Labour, Inventory, Rentals, Finance, Services, Chatbot
+- Quick links and stats
+- Notification access
+
+## 6. Equipment Detail Page (`equipment_detail_page.dart`)
+**Description:**
+Displays details for specific equipment.
+
+**Features:**
+- Equipment photo gallery
+- Model and serial info
+- Maintenance logs
+- Current condition and usage stats
+
+## 7. Equipment Rental Screen (`equipment_rental_screen.dart`)
+**Description:**
+Lists rentable equipment and current rentals.
+
+**Features:**
+- List of available equipment
+- Filter by type/status
+- Rent, return, or extend actions
+- Renter details
+
+## 8. Finance Screen (`finance_screen.dart`)
+**Description:**
+Shows overall financial dashboard.
+
+**Features:**
+- Revenue and expense charts
+- Invoice management
+- Payment history access
+- Tax and report overview
+
+## 9. Inventory Finance Screen (`inventory_finance_screen.dart`)
+**Description:**
+Handles finance-related data for inventory.
+
+**Features:**
+- Asset valuation
+- Depreciation calculation
+- Cost analysis reports
+- ROI tracking
+
+## 10. Inventory Home Screen (`inventory_home_screen.dart`)
+**Description:**
+Displays summary and quick access for inventory operations.
+
+**Features:**
+- Inventory overview cards
+- Add new inventory shortcut
+- Low-stock alerts
+- Recent changes log
+
+## 11. Inventory Screen (`inventory_screen.dart`)
+**Description:**
+Main inventory listing page.
+
+**Features:**
+- Search, filter, and sort inventory
+- Item details preview
+- Export list
+- Pagination and category view
+
+## 12. Labour Management Detail Screen (`labour_management_detail_screen.dart`)
+**Description:**
+Shows detailed view for individual laborers.
+
+**Features:**
+- Profile photo, name, contact
+- Assigned sites list
+- Document uploads
+- Performance data
+
+## 13. Labour Management Screen (`labour_managemnt.dart`)
+**Description:**
+Central labor control screen for all staff and workers.
+
+**Features:**
+- List of all registered laborers
+- Add / Edit / Remove labor
+- Assign to site
+- View attendance & wages
+
+## 14. Labour Registration Dialog (`labour_registration_dialog.dart`)
+**Description:**
+Dialog for adding new labor details.
+
+**Features:**
+- Form inputs: name, phone, skill, ID proof
+- Upload documents
+- Save or submit buttons
+- Validation for required fields
+
+## 15. Labour Screen (`labour_screen.dart`)
+**Description:**
+Overview of labor data in the system.
+
+**Features:**
+- Total and active labor count
+- Department-wise distribution
+- Search and filter
+- Quick navigation to attendance/payroll
+
+## 16. Login Screen (`login_screen.dart`)
+**Description:**
+User authentication screen.
+
+**Features:**
+- Email and password fields
+- Login button
+- Forgot password link
+- Sign-up redirect
+
+## 17. Management Screen (`management_screen.dart`)
+**Description:**
+Admin panel for managing users and permissions.
+
+**Features:**
+- List of managers and roles
+- Add / Edit / Remove managers
+- Access level configuration
+- Activity logs
+
+## 18. Pay Labour Screen (`pay_labour_screen.dart`)
+**Description:**
+Used to calculate and issue payments to laborers.
+
+**Features:**
+- Select laborer by name/ID
+- Choose payment period
+- Auto calculate pay and overtime
+- Generate payslip or mark as paid
+
+## 19. Payment History Screen (`payment_history_screen.dart`)
+**Description:**
+Displays all past payments.
+
+**Features:**
+- List of payment records
+- Filters by date/laborer
+- View invoice or receipt
+- Export history
+
+## 20. Profile Screen (`profile_screen.dart`)
+**Description:**
+User's profile management.
+
+**Features:**
+- User avatar
+- Edit personal info
+- Change password
+- Logout option
+
+## 21. Rented Inventory Detail Screen (`rented_inventory_detail_screen.dart`)
+**Description:**
+Details of rented inventory item.
+
+**Features:**
+- Item image, renter info
+- Rental duration
+- History of transactions
+- Return status
+
+## 22. Rented Inventory Screen (`rented_inventory_screen.dart`)
+**Description:**
+Shows all rented equipment/inventory.
+
+**Features:**
+- List of rented items
+- Status indicators (active/returned)
+- Search and filter
+- Quick return or extend options
+
+## 23. Service Screen (`service_screen.dart`)
+**Description:**
+Manages service requests and maintenance.
+
+**Features:**
+- Request tracking
+- Technician assignment
+- Status updates
+- Completion report
+
+## 24. Signup Screen (`signup_screen.dart`)
+**Description:**
+For new user registration.
+
+**Features:**
+- Full name, email, phone, password fields
+- Terms checkbox
+- Signup button
+- Redirect to login
+
+## 25. Splash Screen (`splash_screen.dart`)
+**Description:**
+Initial loading screen.
+
+**Features:**
+- App logo animation
+- Loading spinner
+- Version info
+- Auto redirect to login/home
+
+## 26. Site Inventory Screen (`site_inventory_screen.dart`)
+**Description:**
+Manages inventory per site.
+
+**Features:**
+- Site-specific inventory lists
+- Add / Transfer / Remove items
+- Utilization report
+- Stock alerts
+
+## 27. Transfer Items Dialog (`transfer_items_dialog.dart`)
+**Description:**
+Used for transferring items between sites.
+
+**Features:**
+- Source and destination site dropdowns
+- Item selection
+- Quantity and remarks
+- Confirm transfer button
+
+## 28. View Aggregate Screen (`view_aggregate_screen.dart`)
+**Description:**
+Displays and analyzes aggregate data.
+
+**Features:**
+- Data charts and reports
+- Filters by site/date
+- Export to CSV/PDF
+- Aggregate trends overview
